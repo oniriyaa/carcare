@@ -1,0 +1,2202 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Off Car Care - ระบบจัดการล้างรถ</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'sarabun': ['Sarabun', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Sarabun', sans-serif; }
+        .gradient-bg { background: linear-gradient(135deg, #8B7355 0%, #A0956B 25%, #6B5B47 50%, #9B8B6F 75%, #7A6B4F 100%); }
+        .earth-card { background: linear-gradient(145deg, #F5F1E8 0%, #EDE7D3 100%); }
+        .earth-button { background: linear-gradient(135deg, #8B7355 0%, #A0956B 100%); }
+        .earth-button:hover { background: linear-gradient(135deg, #7A6B4F 0%, #8B7355 100%); }
+        .status-pending { background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%); color: #92400E; }
+        .status-washing { background: linear-gradient(135deg, #DBEAFE 0%, #BFDBFE 100%); color: #1E40AF; }
+        .status-completed { background: linear-gradient(135deg, #D1FAE5 0%, #A7F3D0 100%); color: #065F46; }
+        .status-cancelled { background: linear-gradient(135deg, #FEE2E2 0%, #FECACA 100%); color: #991B1B; }
+        .payment-cash { background: linear-gradient(135deg, #D1FAE5 0%, #A7F3D0 100%); color: #065F46; }
+        .payment-transfer { background: linear-gradient(135deg, #D1FAE5 0%, #A7F3D0 100%); color: #065F46; }
+        .payment-pending { background: linear-gradient(135deg, #FEE2E2 0%, #FECACA 100%); color: #991B1B; }
+        .payment-free { background: linear-gradient(135deg, #E0E7FF 0%, #C7D2FE 100%); color: #3730A3; }
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background: white !important; }
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen font-sarabun">
+    <!-- Header -->
+    <div class="bg-white/90 backdrop-blur-sm shadow-lg">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <img src="https://lh3.googleusercontent.com/d/1j4TZSlrmaFI1lBvN_dl1W0SFJsA0R715" alt="Off Car Care Logo" class="h-20 w-20 rounded-full shadow-md" onerror="this.style.display='none';">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-800">Off Car Care</h1>
+                        <p class="text-sm text-gray-600">ระบบจัดการล้างรถ</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <div id="connectionStatus" class="px-3 py-1 rounded-full text-sm font-medium bg-gray-200 text-gray-600">
+                        🔄 กำลังเชื่อมต่อ...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- App Script URL Setting (Hidden) -->
+    <div class="container mx-auto px-4 py-4 hidden">
+        <div class="earth-card rounded-lg shadow-lg p-4 mb-4">
+            <h3 class="text-lg font-semibold text-gray-800 mb-3">🔗 ตั้งค่า App Script URL</h3>
+            <div class="flex gap-2">
+                <input type="text" id="appScriptUrl" 
+                       value="https://script.google.com/macros/s/AKfycbw0V-OiK8yTsA_DLn8KUQiMTxQP9uhmPBJcwC4SsRAILTR-AVyGiFqaMdm4PK1gdRgCXQ/exec"
+                       class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+                       placeholder="ใส่ URL ของ App Script">
+                <button onclick="updateAppScriptUrl()" class="earth-button text-white px-4 py-2 rounded-lg hover:shadow-md transition-all">
+                    อัปเดต
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="container mx-auto px-4 py-2">
+        <div class="flex flex-wrap gap-2 mb-6">
+            <button onclick="showTab('input')" id="tab-input" class="earth-button text-white px-4 py-2 rounded-lg hover:shadow-md transition-all">
+                📝 บันทึกรายการ
+            </button>
+            <button onclick="showTab('search')" id="tab-search" class="bg-white/80 text-gray-700 px-4 py-2 rounded-lg hover:bg-white transition-all">
+                🔍 ค้นหา (วันนี้)
+            </button>
+            <button onclick="showTab('dashboard')" id="tab-dashboard" class="bg-white/80 text-gray-700 px-4 py-2 rounded-lg hover:bg-white transition-all">
+                📊 แดชบอร์ด
+            </button>
+            <button onclick="showTab('summary')" id="tab-summary" class="bg-white/80 text-gray-700 px-4 py-2 rounded-lg hover:bg-white transition-all">
+                📋 สรุปยอดรายวัน
+            </button>
+            <button onclick="showTab('customer')" id="tab-customer" class="bg-white/80 text-gray-700 px-4 py-2 rounded-lg hover:bg-white transition-all">
+                👤 เช็คคิวลูกค้า
+            </button>
+        </div>
+    </div>
+
+    <!-- Input Tab -->
+    <div id="input-tab" class="container mx-auto px-4 pb-8">
+        <div class="earth-card rounded-lg shadow-lg p-6">
+            <h2 class="text-xl font-bold text-gray-800 mb-6">📝 บันทึกรายการล้างรถ</h2>
+            
+            <form id="recordForm" class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">วันที่และเวลา</label>
+                        <input type="datetime-local" id="datetime" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent" readonly>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">ทะเบียนรถ</label>
+                        <input type="text" id="licensePlate" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent" placeholder="เช่น กข 1234" required>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Size</label>
+                        <select id="size" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent" required>
+                            <option value="">เลือก Size</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">รายการ</label>
+                        <select id="service" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent" required>
+                            <option value="">เลือกรายการ</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">ราคา (สามารถแก้ไขได้)</label>
+                        <input type="number" id="price" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent" placeholder="0" min="0">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">รายการเพิ่มเติม</label>
+                        <select id="additionalService" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent">
+                            <option value="">เลือกรายการเพิ่มเติม</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">ราคาเพิ่มเติม (สามารถแก้ไขได้ / ติดลบได้)</label>
+                        <input type="number" id="additionalPrice" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent" placeholder="0" step="1">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">ราคารวม</label>
+                        <input type="number" id="totalPrice" class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100" readonly>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">หมายเหตุ</label>
+                        <input type="text" id="notes" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent" placeholder="หมายเหตุเพิ่มเติม">
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full earth-button text-white py-3 rounded-lg hover:shadow-md transition-all font-medium">
+                    💾 บันทึกรายการ
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Search Tab -->
+    <div id="search-tab" class="container mx-auto px-4 pb-8 hidden">
+        <div class="earth-card rounded-lg shadow-lg p-6">
+            <h2 class="text-xl font-bold text-gray-800 mb-6">🔍 ค้นหารายการ (วันนี้)</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">ทะเบียนรถ</label>
+                    <input type="text" id="searchLicense" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent" placeholder="ค้นหาทะเบียน">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Size</label>
+                    <select id="searchSize" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent">
+                        <option value="">ทั้งหมด</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">สถานะ</label>
+                    <select id="searchStatus" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent">
+                        <option value="">ทั้งหมด</option>
+                        <option value="รอคิว">รอคิว</option>
+                        <option value="กำลังล้าง">กำลังล้าง</option>
+                        <option value="ล้างเสร็จแล้ว">ล้างเสร็จแล้ว</option>
+                        <option value="ยกเลิก">ยกเลิก</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">สถานะชำระเงิน</label>
+                    <select id="searchPayment" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent">
+                        <option value="">ทั้งหมด</option>
+                        <option value="เงินสด">เงินสด</option>
+                        <option value="โอน">โอน</option>
+                        <option value="รอชำระ">รอชำระ</option>
+                        <option value="ล้างฟรี">ล้างฟรี</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex gap-2 mb-6">
+                <button onclick="searchRecords()" class="earth-button text-white px-6 py-2 rounded-lg hover:shadow-md transition-all">
+                    🔍 ค้นหา
+                </button>
+                <button onclick="clearSearch()" class="bg-gray-500 text-white px-6 py-2 rounded-lg hover:bg-gray-600 transition-all">
+                    🗑️ เคลียร์
+                </button>
+            </div>
+
+            <div id="searchResults" class="overflow-x-auto">
+                <table class="w-full bg-white rounded-lg shadow">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">วันที่/เวลา</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ทะเบียน</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Size</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">รายการ</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ราคารวม</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">สถานะ</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ชำระเงิน</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="searchTableBody">
+                        <tr>
+                            <td colspan="8" class="px-4 py-8 text-center text-gray-500">กดค้นหาเพื่อแสดงผลลัพธ์วันนี้</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Tab -->
+    <div id="dashboard-tab" class="container mx-auto px-4 pb-8 hidden">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <!-- Today Stats -->
+            <div class="earth-card rounded-lg shadow-lg p-4">
+                <h3 class="text-lg font-semibold text-gray-800 mb-3">📅 สถานะวันนี้</h3>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span>💰 เงินสด:</span>
+                        <span id="todayCash" class="font-semibold">0 ฿</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>💳 โอน:</span>
+                        <span id="todayTransfer" class="font-semibold">0 ฿</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>🆓 ล้างฟรี:</span>
+                        <span id="todayFree" class="font-semibold">0 คัน</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>⏳ รอคิว:</span>
+                        <span id="todayPending" class="font-semibold">0 คัน</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>🚿 กำลังล้าง:</span>
+                        <span id="todayWashing" class="font-semibold">0 คัน</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>✅ ล้างเสร็จ:</span>
+                        <span id="todayCompleted" class="font-semibold">0 คัน</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Monthly Stats -->
+            <div class="earth-card rounded-lg shadow-lg p-4">
+                <h3 class="text-lg font-semibold text-gray-800 mb-3">📊 สถานะรายเดือน</h3>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span>💰 เงินสด:</span>
+                        <span id="monthlyCash" class="font-semibold">0 ฿</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>💳 โอน:</span>
+                        <span id="monthlyTransfer" class="font-semibold">0 ฿</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>🆓 ล้างฟรี:</span>
+                        <span id="monthlyFree" class="font-semibold">0 คัน</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>🚗 รวมคัน:</span>
+                        <span id="monthlyTotalCars" class="font-semibold">0 คัน</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>📈 รวมทั้งหมด:</span>
+                        <span id="monthlyTotal" class="font-semibold text-lg">0 ฿</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="earth-card rounded-lg shadow-lg p-4">
+                <h3 class="text-lg font-semibold text-gray-800 mb-3">⚡ การดำเนินการ</h3>
+                <div class="space-y-2">
+                    <button onclick="refreshData()" class="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition-all text-sm">
+                        🔄 รีเฟรชข้อมูล
+                    </button>
+                    <button onclick="showTab('input')" class="w-full earth-button text-white py-2 rounded-lg hover:shadow-md transition-all text-sm">
+                        ➕ เพิ่มรายการใหม่
+                    </button>
+                </div>
+            </div>
+
+            <!-- Connection Status -->
+            <div class="earth-card rounded-lg shadow-lg p-4">
+                <h3 class="text-lg font-semibold text-gray-800 mb-3">🔗 สถานะการเชื่อมต่อ</h3>
+                <div id="detailedConnectionStatus" class="text-sm space-y-1 mb-3">
+                    <div>🔄 กำลังตรวจสอบ...</div>
+                </div>
+                <button onclick="testConnection()" class="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition-all text-sm">
+                    🔧 ทดสอบการเชื่อมต่อ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Tab -->
+    <div id="summary-tab" class="container mx-auto px-4 pb-8 hidden">
+        <div class="earth-card rounded-lg shadow-lg p-6">
+            <h2 class="text-xl font-bold text-gray-800 mb-6">📋 สรุปยอดรายวัน</h2>
+            
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">เลือกวันที่</label>
+                <input type="date" id="summaryDate" class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent">
+                <button onclick="loadDailySummary()" class="ml-2 earth-button text-white px-4 py-2 rounded-lg hover:shadow-md transition-all">
+                    📊 โหลดข้อมูล
+                </button>
+            </div>
+
+            <div id="dailySummaryContent">
+                <div class="text-center text-gray-500 py-8">เลือกวันที่เพื่อดูสรุปยอด</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customer Check Tab -->
+    <div id="customer-tab" class="container mx-auto px-4 pb-8 hidden">
+        <div class="earth-card rounded-lg shadow-lg p-6">
+            <h2 class="text-xl font-bold text-gray-800 mb-6">👤 เช็คคิวลูกค้า</h2>
+            
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 mb-2">ใส่ทะเบียนรถของคุณ</label>
+                <div class="flex gap-2">
+                    <input type="text" id="customerLicensePlate" 
+                           class="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent text-lg"
+                           placeholder="เช่น กข 1234" 
+                           onkeypress="if(event.key==='Enter') checkCustomerQueue()">
+                    <button onclick="checkCustomerQueue()" 
+                            class="earth-button text-white px-6 py-3 rounded-lg hover:shadow-md transition-all font-medium">
+                        🔍 เช็คคิว
+                    </button>
+                </div>
+            </div>
+
+            <div id="customerQueueResult" class="hidden">
+                <!-- Customer queue information will be displayed here -->
+            </div>
+
+            <div id="noCustomerResult" class="text-center text-gray-500 py-8">
+                ใส่ทะเบียนรถเพื่อเช็คสถานะคิว
+            </div>
+        </div>
+    </div>
+
+    <!-- Print Receipt Modal -->
+    <div id="printModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <h3 class="text-lg font-bold mb-4">🖨️ พิมพ์ใบเสร็จ</h3>
+            <div id="receiptContent" class="border p-4 mb-4 text-sm">
+                <!-- Receipt content will be generated here -->
+            </div>
+            <div class="flex gap-2">
+                <button onclick="printReceipt()" class="flex-1 earth-button text-white py-2 rounded-lg hover:shadow-md transition-all">
+                    🖨️ พิมพ์
+                </button>
+                <button onclick="closePrintModal()" class="flex-1 bg-gray-500 text-white py-2 rounded-lg hover:bg-gray-600 transition-all">
+                    ยกเลิก
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="successModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-6 max-w-sm w-full mx-4">
+            <div class="text-center">
+                <div class="text-4xl mb-4">✅</div>
+                <h3 class="text-lg font-bold mb-2">สำเร็จ!</h3>
+                <p id="successMessage" class="text-gray-600 mb-4">บันทึกข้อมูลสำเร็จ</p>
+                <button onclick="closeSuccessModal()" class="earth-button text-white px-6 py-2 rounded-lg hover:shadow-md transition-all">
+                    ตกลง
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Modal -->
+    <div id="loadingModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-6 max-w-sm w-full mx-4">
+            <div class="text-center">
+                <div class="text-4xl mb-4">⏳</div>
+                <h3 class="text-lg font-bold mb-2">กำลังบันทึก...</h3>
+                <p class="text-gray-600">กรุณารอสักครู่</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <div class="text-center">
+                <div class="text-4xl mb-4">⚠️</div>
+                <h3 class="text-lg font-bold mb-2">ยืนยันการลบ</h3>
+                <div id="confirmMessage" class="text-gray-600 mb-6 text-left bg-gray-50 p-4 rounded-lg"></div>
+                <div class="flex gap-3">
+                    <button id="confirmCancel" class="flex-1 bg-gray-500 text-white py-2 rounded-lg hover:bg-gray-600 transition-all">
+                        ยกเลิก
+                    </button>
+                    <button id="confirmDelete" class="flex-1 bg-red-500 text-white py-2 rounded-lg hover:bg-red-600 transition-all">
+                        🗑️ ลบรายการ
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let appScriptUrl = 'https://script.google.com/macros/s/AKfycbw0V-OiK8yTsA_DLn8KUQiMTxQP9uhmPBJcwC4SsRAILTR-AVyGiFqaMdm4PK1gdRgCXQ/exec';
+        let databaseData = [];
+        let otherData = [];
+        let recordsData = [];
+        let currentEditingRecord = null;
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load saved URL from localStorage
+            const savedUrl = localStorage.getItem('appScriptUrl');
+            if (savedUrl) {
+                appScriptUrl = savedUrl;
+                document.getElementById('appScriptUrl').value = savedUrl;
+            }
+            
+            initializeDateTime();
+            loadData();
+            setupEventListeners();
+            
+            // Start real-time clock update
+            setInterval(updateDateTime, 1000);
+            
+            // Auto-refresh dashboard every 30 seconds
+            setInterval(() => {
+                const dashboardTab = document.getElementById('dashboard-tab');
+                if (!dashboardTab.classList.contains('hidden')) {
+                    console.log('Auto-refreshing dashboard...');
+                    loadData();
+                }
+            }, 30000);
+        });
+
+        function initializeDateTime() {
+            // Get current device local time
+            const now = new Date();
+            const localISOString = getLocalISOString(now);
+            document.getElementById('datetime').value = localISOString;
+        }
+
+        function updateDateTime() {
+            // Update time every second using device local time
+            const now = new Date();
+            const localISOString = getLocalISOString(now);
+            document.getElementById('datetime').value = localISOString;
+        }
+
+        function getLocalISOString(date) {
+            // Get local time in YYYY-MM-DDTHH:MM format for datetime-local input
+            const year = date.getFullYear();
+            const month = (date.getMonth() + 1).toString().padStart(2, '0');
+            const day = date.getDate().toString().padStart(2, '0');
+            const hours = date.getHours().toString().padStart(2, '0');
+            const minutes = date.getMinutes().toString().padStart(2, '0');
+            
+            return `${year}-${month}-${day}T${hours}:${minutes}`;
+        }
+
+        function getLocalDateString(date) {
+            // Get local date in YYYY-MM-DD format
+            const year = date.getFullYear();
+            const month = (date.getMonth() + 1).toString().padStart(2, '0');
+            const day = date.getDate().toString().padStart(2, '0');
+            
+            return `${year}-${month}-${day}`;
+        }
+
+        function setupEventListeners() {
+            // Form submission
+            document.getElementById('recordForm').addEventListener('submit', handleFormSubmit);
+            
+            // Size change
+            document.getElementById('size').addEventListener('change', handleSizeChange);
+            
+            // Service change
+            document.getElementById('service').addEventListener('change', handleServiceChange);
+            
+            // Additional service change
+            document.getElementById('additionalService').addEventListener('change', handleAdditionalServiceChange);
+            
+            // Price changes
+            document.getElementById('price').addEventListener('input', calculateTotal);
+            document.getElementById('additionalPrice').addEventListener('input', calculateTotal);
+
+            // Set today's date for summary using device local time
+            const now = new Date();
+            document.getElementById('summaryDate').value = getLocalDateString(now);
+        }
+
+        function showLoading() {
+            document.getElementById('loadingModal').classList.remove('hidden');
+            document.getElementById('loadingModal').classList.add('flex');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingModal').classList.add('hidden');
+            document.getElementById('loadingModal').classList.remove('flex');
+        }
+
+        function updateAppScriptUrl() {
+            const newUrl = document.getElementById('appScriptUrl').value.trim();
+            if (newUrl) {
+                appScriptUrl = newUrl;
+                localStorage.setItem('appScriptUrl', newUrl);
+                showSuccess('อัปเดต URL สำเร็จ กำลังโหลดข้อมูลใหม่...');
+                loadData();
+            }
+        }
+
+        async function loadData() {
+            updateConnectionStatus('🔄 กำลังโหลดข้อมูล...', 'bg-yellow-200 text-yellow-800');
+            
+            try {
+                const formData = new FormData();
+                formData.append('action', 'getData');
+                
+                const response = await fetch(appScriptUrl, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                console.log('Response data:', data);
+                
+                if (data.success) {
+                    databaseData = data.database || [];
+                    otherData = data.other || [];
+                    recordsData = data.records || [];
+                    
+                    console.log('Loaded data:', {
+                        database: databaseData.length,
+                        other: otherData.length,
+                        records: recordsData.length
+                    });
+                    
+                    populateDropdowns();
+                    updateDashboard();
+                    updateConnectionStatus(
+                        `✅ โหลดข้อมูลสำเร็จ: DB(${databaseData.length}) Other(${otherData.length}) Records(${recordsData.length})`,
+                        'bg-green-200 text-green-800'
+                    );
+                } else {
+                    // Show more detailed error information
+                    const errorMsg = data.message || data.error || 'ไม่สามารถโหลดข้อมูลได้';
+                    console.error('App Script Error:', data);
+                    updateConnectionStatus('❌ App Script Error: ' + errorMsg, 'bg-red-200 text-red-800');
+                    
+                    // Show detailed error modal
+                    showErrorMessage(`เกิดข้อผิดพลาดใน App Script:\n\n${errorMsg}\n\nกรุณาตรวจสอบ:\n1. Spreadsheet ID ใน App Script\n2. สิทธิ์การเข้าถึง Google Sheets\n3. การ Deploy App Script ใหม่`);
+                }
+            } catch (error) {
+                console.error('Error loading data:', error);
+                let errorMessage = error.message;
+                
+                // Provide more helpful error messages
+                if (error.message.includes('Failed to fetch')) {
+                    errorMessage = 'ไม่สามารถเชื่อมต่อได้ - ตรวจสอบ URL หรือการเชื่อมต่ออินเทอร์เน็ต';
+                } else if (error.message.includes('openById')) {
+                    errorMessage = 'ไม่พบ Google Sheets - ตรวจสอบ Spreadsheet ID ใน App Script';
+                }
+                
+                updateConnectionStatus('❌ เชื่อมต่อไม่สำเร็จ: ' + errorMessage, 'bg-red-200 text-red-800');
+            }
+        }
+
+        function updateConnectionStatus(message, className) {
+            const statusElement = document.getElementById('connectionStatus');
+            const detailedStatusElement = document.getElementById('detailedConnectionStatus');
+            
+            statusElement.textContent = message;
+            statusElement.className = `px-3 py-1 rounded-full text-sm font-medium ${className}`;
+            
+            if (detailedStatusElement) {
+                detailedStatusElement.innerHTML = `<div>${message}</div>`;
+            }
+        }
+
+        function populateDropdowns() {
+            // Populate size dropdown
+            const sizeSelect = document.getElementById('size');
+            const searchSizeSelect = document.getElementById('searchSize');
+            const sizes = [...new Set(databaseData.map(item => item.Size).filter(Boolean))];
+            
+            sizeSelect.innerHTML = '<option value="">เลือก Size</option>';
+            searchSizeSelect.innerHTML = '<option value="">ทั้งหมด</option>';
+            
+            sizes.forEach(size => {
+                sizeSelect.innerHTML += `<option value="${size}">${size}</option>`;
+                searchSizeSelect.innerHTML += `<option value="${size}">${size}</option>`;
+            });
+        }
+
+        function handleSizeChange() {
+            const selectedSize = document.getElementById('size').value;
+            const serviceSelect = document.getElementById('service');
+            const additionalServiceSelect = document.getElementById('additionalService');
+            
+            // Clear previous selections
+            serviceSelect.innerHTML = '<option value="">เลือกรายการ</option>';
+            additionalServiceSelect.innerHTML = '<option value="">เลือกรายการเพิ่มเติม</option>';
+            document.getElementById('price').value = '';
+            document.getElementById('additionalPrice').value = '';
+            
+            if (selectedSize) {
+                // Populate services for selected size
+                const services = databaseData.filter(item => item.Size === selectedSize);
+                services.forEach(service => {
+                    serviceSelect.innerHTML += `<option value="${service.รายการ}" data-price="${service.ราคา || ''}">${service.รายการ}</option>`;
+                });
+                
+                // Populate additional services
+                const additionalServices = otherData.filter(item => item.Size === selectedSize || item.Size === 'All');
+                additionalServices.forEach(service => {
+                    additionalServiceSelect.innerHTML += `<option value="${service.รายการ}" data-price="${service.ราคา || ''}">${service.รายการ}</option>`;
+                });
+            }
+            
+            calculateTotal();
+        }
+
+        function handleServiceChange() {
+            const serviceSelect = document.getElementById('service');
+            const selectedOption = serviceSelect.options[serviceSelect.selectedIndex];
+            const price = selectedOption.getAttribute('data-price') || '';
+            if (price) {
+                document.getElementById('price').value = price;
+            }
+            calculateTotal();
+        }
+
+        function handleAdditionalServiceChange() {
+            const additionalServiceSelect = document.getElementById('additionalService');
+            const selectedOption = additionalServiceSelect.options[additionalServiceSelect.selectedIndex];
+            const price = selectedOption.getAttribute('data-price') || '';
+            if (price) {
+                document.getElementById('additionalPrice').value = price;
+            }
+            calculateTotal();
+        }
+
+        function calculateTotal() {
+            const price = parseFloat(document.getElementById('price').value) || 0;
+            const additionalPrice = parseFloat(document.getElementById('additionalPrice').value) || 0;
+            const total = price + additionalPrice;
+            document.getElementById('totalPrice').value = total;
+        }
+
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+            
+            showLoading();
+            
+            const formData = {
+                datetime: document.getElementById('datetime').value,
+                licensePlate: document.getElementById('licensePlate').value,
+                size: document.getElementById('size').value,
+                service: document.getElementById('service').value,
+                price: parseFloat(document.getElementById('price').value) || 0,
+                additionalService: document.getElementById('additionalService').value,
+                additionalPrice: parseFloat(document.getElementById('additionalPrice').value) || 0,
+                totalPrice: parseFloat(document.getElementById('totalPrice').value) || 0,
+                notes: document.getElementById('notes').value
+            };
+            
+            console.log('Sending data:', formData);
+            
+            try {
+                // Use POST method with form data
+                const formDataToSend = new FormData();
+                
+                // Check if we're editing or adding new record
+                if (currentEditingRecord) {
+                    formDataToSend.append('action', 'updateFullRecord');
+                    formDataToSend.append('orderId', currentEditingRecord);
+                } else {
+                    formDataToSend.append('action', 'addRecord');
+                    formDataToSend.append('status', 'รอคิว'); // Default status for new records
+                    formDataToSend.append('paymentStatus', 'รอชำระ'); // Default payment status for new records
+                }
+                
+                formDataToSend.append('datetime', formData.datetime);
+                formDataToSend.append('licensePlate', formData.licensePlate);
+                formDataToSend.append('size', formData.size);
+                formDataToSend.append('service', formData.service);
+                formDataToSend.append('price', formData.price);
+                formDataToSend.append('additionalService', formData.additionalService || '');
+                formDataToSend.append('additionalPrice', formData.additionalPrice || 0);
+                formDataToSend.append('totalPrice', formData.totalPrice);
+                formDataToSend.append('notes', formData.notes || '');
+                
+                const response = await fetch(appScriptUrl, {
+                    method: 'POST',
+                    body: formDataToSend
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                console.log('Response:', result);
+                
+                hideLoading();
+                
+                if (result.success) {
+                    const message = currentEditingRecord ? 
+                        'อัปเดตข้อมูลสำเร็จ Order ID: ' + currentEditingRecord : 
+                        'บันทึกข้อมูลสำเร็จ Order ID: ' + result.orderId;
+                    
+                    showSuccess(message);
+                    resetForm();
+                    loadData(); // Refresh data
+                } else {
+                    throw new Error(result.message || 'ไม่สามารถบันทึกข้อมูลได้');
+                }
+            } catch (error) {
+                hideLoading();
+                console.error('Error saving record:', error);
+                showErrorMessage('เกิดข้อผิดพลาดในการบันทึกข้อมูล: ' + error.message);
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('recordForm').reset();
+            initializeDateTime();
+            calculateTotal(); // Reset total to 0
+            currentEditingRecord = null;
+            
+            // Reset form button
+            const submitButton = document.querySelector('#recordForm button[type="submit"]');
+            submitButton.innerHTML = '💾 บันทึกรายการ';
+            submitButton.className = 'w-full earth-button text-white py-3 rounded-lg hover:shadow-md transition-all font-medium';
+        }
+
+async function searchRecords() {
+    console.log('Starting search...');
+    console.log('Total records available:', recordsData.length);
+    
+    const searchParams = {
+        licensePlate: document.getElementById('searchLicense').value.trim(),
+        size: document.getElementById('searchSize').value,
+        status: document.getElementById('searchStatus').value,
+        paymentStatus: document.getElementById('searchPayment').value
+    };
+    
+    console.log('Search parameters:', searchParams);
+    
+    // Get today's order_id pattern (OCC250903 for today)
+    // Format: OCCYYMMDD (OCC + ปี2หลัก + เดือน + วัน)
+    const now = new Date();
+    const year = now.getFullYear().toString().slice(-2); // ปี 2 หลัก
+    const month = (now.getMonth() + 1).toString().padStart(2, '0'); // เดือน 2 หลัก
+    const day = now.getDate().toString().padStart(2, '0'); // วัน 2 หลัก
+    const todayOrderId = `OCC${year}${month}${day}`;
+    
+    console.log('Today order_id pattern:', todayOrderId);
+    console.log('Sample record order_ids for debugging:');
+    
+    // Debug: Show first 5 record order_ids
+    recordsData.slice(0, 5).forEach((record, index) => {
+        if (record.order_id) {
+            console.log(`Record ${index}: ${record.order_id} (matches today: ${record.order_id.includes(todayOrderId)})`);
+        }
+    });
+    
+    // Filter to show only today's records based on order_id pattern
+    let filteredRecords = recordsData.filter(record => {
+        if (!record.order_id) {
+            console.log('Record missing order_id:', record);
+            return false;
+        }
+        
+        try {
+            // Check if order_id contains today's pattern
+            const matches = record.order_id.includes(todayOrderId);
+            
+            if (matches) {
+                console.log('Match found:', record.order_id);
+            }
+            
+            return matches;
+        } catch (error) {
+            console.error('Error checking order_id:', record.order_id, error);
+            return false;
+        }
+    });
+    
+    console.log('Records for today:', filteredRecords.length);
+    
+    // Apply additional filters
+    if (searchParams.licensePlate) {
+        const beforeFilter = filteredRecords.length;
+        filteredRecords = filteredRecords.filter(record => {
+            const licensePlate = record.ทะเบียน;
+            if (!licensePlate && licensePlate !== 0) return false;
+            
+            // Convert to string and handle potential non-string values safely
+            const licensePlateStr = String(licensePlate).toLowerCase().trim();
+            const searchStr = String(searchParams.licensePlate).toLowerCase().trim();
+            
+            // Remove spaces for better matching
+            const cleanLicensePlate = licensePlateStr.replace(/\s+/g, '');
+            const cleanSearch = searchStr.replace(/\s+/g, '');
+            
+            return cleanLicensePlate.includes(cleanSearch) || licensePlateStr.includes(searchStr);
+        });
+        console.log(`License plate filter: ${beforeFilter} -> ${filteredRecords.length}`);
+    }
+    
+    if (searchParams.size) {
+        const beforeFilter = filteredRecords.length;
+        filteredRecords = filteredRecords.filter(record => record.Size === searchParams.size);
+        console.log(`Size filter: ${beforeFilter} -> ${filteredRecords.length}`);
+    }
+    
+    if (searchParams.status) {
+        const beforeFilter = filteredRecords.length;
+        filteredRecords = filteredRecords.filter(record => record.สถานะ === searchParams.status);
+        console.log(`Status filter: ${beforeFilter} -> ${filteredRecords.length}`);
+    }
+    
+    if (searchParams.paymentStatus) {
+        const beforeFilter = filteredRecords.length;
+        filteredRecords = filteredRecords.filter(record => record.สถานะชำระเงิน === searchParams.paymentStatus);
+        console.log(`Payment status filter: ${beforeFilter} -> ${filteredRecords.length}`);
+    }
+    
+    console.log('Final filtered records:', filteredRecords.length);
+    console.log('Sample records:', filteredRecords.slice(0, 3));
+    
+    displaySearchResults(filteredRecords);
+}
+
+
+        function displaySearchResults(records) {
+            const tbody = document.getElementById('searchTableBody');
+            
+            if (records.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-500">ไม่พบข้อมูลวันนี้</td></tr>';
+                return;
+            }
+            
+            // Limit to maximum 100 records and show count
+            const maxRecords = 100;
+            const displayRecords = records.slice(0, maxRecords);
+            const hasMore = records.length > maxRecords;
+            
+            let headerRow = '';
+            if (records.length > 0) {
+                headerRow = `<tr><td colspan="8" class="px-4 py-2 text-center text-sm bg-blue-50 text-blue-700 font-medium">
+                    พบ ${records.length} รายการ${hasMore ? ` (แสดง ${maxRecords} รายการแรก)` : ''}
+                </td></tr>`;
+            }
+            
+            tbody.innerHTML = headerRow + displayRecords.map(record => `
+                <tr class="border-b hover:bg-gray-50">
+                    <td class="px-4 py-3 text-sm">${formatDateTime(record['วันที่/เวลา'])}</td>
+                    <td class="px-4 py-3 text-sm font-medium">${record.ทะเบียน || '-'}</td>
+                    <td class="px-4 py-3 text-sm">${record.Size || '-'}</td>
+                    <td class="px-4 py-3 text-sm">${record.รายการ || '-'}</td>
+                    <td class="px-4 py-3 text-sm font-semibold">${formatCurrency(record.ราคารวม)}</td>
+                    <td class="px-4 py-3 text-sm">
+                        <select onchange="updateRecordStatus('${record.order_id}', 'สถานะ', this.value)" 
+                                class="text-xs px-2 py-1 rounded ${getStatusClass(record.สถานะ)}">
+                            <option value="รอคิว" ${record.สถานะ === 'รอคิว' ? 'selected' : ''}>รอคิว</option>
+                            <option value="กำลังล้าง" ${record.สถานะ === 'กำลังล้าง' ? 'selected' : ''}>กำลังล้าง</option>
+                            <option value="ล้างเสร็จแล้ว" ${record.สถานะ === 'ล้างเสร็จแล้ว' ? 'selected' : ''}>ล้างเสร็จแล้ว</option>
+                            <option value="ยกเลิก" ${record.สถานะ === 'ยกเลิก' ? 'selected' : ''}>ยกเลิก</option>
+                        </select>
+                    </td>
+                    <td class="px-4 py-3 text-sm">
+                        <select onchange="updateRecordStatus('${record.order_id}', 'สถานะชำระเงิน', this.value)" 
+                                class="text-xs px-2 py-1 rounded ${getPaymentStatusClass(record.สถานะชำระเงิน)}">
+                            <option value="รอชำระ" ${record.สถานะชำระเงิน === 'รอชำระ' ? 'selected' : ''}>รอชำระ</option>
+                            <option value="เงินสด" ${record.สถานะชำระเงิน === 'เงินสด' ? 'selected' : ''}>เงินสด</option>
+                            <option value="โอน" ${record.สถานะชำระเงิน === 'โอน' ? 'selected' : ''}>โอน</option>
+                            <option value="ล้างฟรี" ${record.สถานะชำระเงิน === 'ล้างฟรี' ? 'selected' : ''}>ล้างฟรี</option>
+                        </select>
+                    </td>
+                    <td class="px-4 py-3 text-sm">
+                        <div class="flex gap-1">
+                            <button onclick="showPrintModal('${record.order_id}')" 
+                                    class="bg-blue-500 text-white px-2 py-1 rounded text-xs hover:bg-blue-600" title="พิมพ์ใบเสร็จ">
+                                🖨️
+                            </button>
+                            <button onclick="editRecord('${record.order_id}')" 
+                                    class="bg-yellow-500 text-white px-2 py-1 rounded text-xs hover:bg-yellow-600" title="แก้ไขบิล">
+                                ✏️
+                            </button>
+                            <button onclick="deleteRecord('${record.order_id}')" 
+                                    class="bg-red-500 text-white px-2 py-1 rounded text-xs hover:bg-red-600" title="ลบรายการ">
+                                🗑️
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function updateRecordStatus(orderId, field, value) {
+            try {
+                console.log('Updating record:', orderId, field, value);
+                
+                const formData = new FormData();
+                formData.append('action', 'updateRecord');
+                formData.append('orderId', orderId);
+                formData.append('field', field);
+                formData.append('value', value);
+                
+                const response = await fetch(appScriptUrl, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                console.log('Update result:', result);
+                
+                if (result.success) {
+                    // Update local data immediately for better UX
+                    const recordIndex = recordsData.findIndex(r => r.order_id === orderId);
+                    if (recordIndex !== -1) {
+                        recordsData[recordIndex][field] = value;
+                        console.log('Updated local record:', recordsData[recordIndex]);
+                    }
+                    
+                    // Refresh dashboard immediately
+                    updateDashboard();
+                    
+                    // Also refresh search results if on search tab
+                    const searchTab = document.getElementById('search-tab');
+                    if (!searchTab.classList.contains('hidden')) {
+                        searchRecords();
+                    }
+                    
+                    // Reload full data in background
+                    setTimeout(() => {
+                        loadData();
+                    }, 1000);
+                    
+                } else {
+                    throw new Error(result.message || 'ไม่สามารถอัปเดตข้อมูลได้');
+                }
+            } catch (error) {
+                console.error('Error updating record:', error);
+                showErrorMessage('เกิดข้อผิดพลาดในการอัปเดตข้อมูล: ' + error.message);
+            }
+        }
+
+        function updateDashboard() {
+    console.log('Updating dashboard...');
+    console.log('Total records:', recordsData.length);
+    
+    // Use order_id pattern for today filtering
+    const todayOrderId = 'OCC250903';
+    const currentMonthOrderId = 'OCC2509'; // เดือนปัจจุบัน (สำหรับรายเดือน)
+    
+    console.log('Today order_id pattern:', todayOrderId);
+    
+    // Today's stats - filter by order_id containing today's pattern
+    const todayRecords = recordsData.filter(record => {
+        if (!record.order_id) return false;
+        return record.order_id.includes(todayOrderId);
+    });
+    
+    console.log('Today records:', todayRecords.length);
+    
+    // Monthly stats - filter by order_id containing current month pattern
+    const monthlyRecords = recordsData.filter(record => {
+        if (!record.order_id) return false;
+        return record.order_id.includes(currentMonthOrderId);
+    });
+    
+    console.log('Monthly records:', monthlyRecords.length);
+    
+    // Calculate today's stats
+    const todayStats = calculateStats(todayRecords);
+    const monthlyStats = calculateStats(monthlyRecords);
+    
+    console.log('Today stats:', todayStats);
+    console.log('Monthly stats:', monthlyStats);
+    
+    // Update UI with error checking
+    const updateElement = (id, value) => {
+        const element = document.getElementById(id);
+        if (element) {
+            element.textContent = value;
+        } else {
+            console.error('Element not found:', id);
+        }
+    };
+    
+    // อัปเดต UI เหมือนเดิม
+    updateElement('todayCash', formatCurrency(todayStats.cash));
+    updateElement('todayTransfer', formatCurrency(todayStats.transfer));
+    updateElement('todayFree', todayStats.free + ' คัน');
+    updateElement('todayPending', todayStats.pending + ' คัน');
+    updateElement('todayWashing', todayStats.washing + ' คัน');
+    updateElement('todayCompleted', todayStats.completed + ' คัน');
+    
+    updateElement('monthlyCash', formatCurrency(monthlyStats.cash));
+    updateElement('monthlyTransfer', formatCurrency(monthlyStats.transfer));
+    updateElement('monthlyFree', monthlyStats.free + ' คัน');
+    const monthlyActiveCars = monthlyRecords.filter(record => record.สถานะ !== 'ยกเลิก').length;
+    updateElement('monthlyTotalCars', monthlyActiveCars + ' คัน');
+    updateElement('monthlyTotal', formatCurrency(monthlyStats.cash + monthlyStats.transfer));
+}
+
+        function calculateStats(records) {
+            const stats = {
+                cash: 0,
+                transfer: 0,
+                free: 0,
+                pending: 0,
+                washing: 0,
+                completed: 0
+            };
+            
+            console.log('Calculating stats for', records.length, 'records');
+            
+            records.forEach((record, index) => {
+                const price = parseFloat(record.ราคารวม) || 0;
+                const status = record.สถานะ || '';
+                const paymentStatus = record.สถานะชำระเงิน || '';
+                const additionalService = record.รายการเพิ่มเติม || '';
+                
+                console.log(`Record ${index}:`, {
+                    licensePlate: record.ทะเบียน,
+                    status: status,
+                    paymentStatus: paymentStatus,
+                    price: price,
+                    additionalService: additionalService
+                });
+                
+                // Count all statuses regardless of payment or cancellation
+                if (status === 'รอคิว') {
+                    stats.pending++;
+                } else if (status === 'กำลังล้าง') {
+                    stats.washing++;
+                } else if (status === 'ล้างเสร็จแล้ว') {
+                    stats.completed++;
+                }
+                
+                // Check if it's a free wash from รายการเพิ่มเติม field or payment status
+                const isFreeWash = (additionalService && additionalService.toLowerCase().includes('ล้างฟรี')) || 
+                                  paymentStatus === 'ล้างฟรี';
+                
+                // Count revenue and free washes - only for non-cancelled records
+                if (status !== 'ยกเลิก') {
+                    if (isFreeWash) {
+                        stats.free++;
+                    } else {
+                        // Count revenue for all payment statuses (including รอชำระ for tracking)
+                        if (paymentStatus === 'เงินสด') {
+                            stats.cash += price;
+                        } else if (paymentStatus === 'โอน') {
+                            stats.transfer += price;
+                        }
+                    }
+                }
+            });
+            
+            console.log('Final stats:', stats);
+            return stats;
+        }
+
+        function loadDailySummary() {
+    const selectedDate = document.getElementById('summaryDate').value;
+    if (!selectedDate) return;
+    
+    // Convert selected date to order_id format
+    // ตัวอย่าง: 2025-09-03 -> OCC250903
+    const dateParts = selectedDate.split('-');
+    if (dateParts.length === 3) {
+        const year = dateParts[0].slice(-2); // เอา 2 หลักท้าย
+        const month = dateParts[1];
+        const day = dateParts[2];
+        const orderIdPattern = `OCC${year}${month}${day}`;
+        
+        console.log('Selected date:', selectedDate);
+        console.log('Order ID pattern:', orderIdPattern);
+        
+        // Filter records by order_id pattern
+        const dayRecords = recordsData.filter(record => {
+            if (!record.order_id) return false;
+            return record.order_id.includes(orderIdPattern);
+        });
+        
+        console.log('Found records for selected date:', dayRecords.length);
+        
+        const stats = calculateStats(dayRecords);
+        const totalRevenue = stats.cash + stats.transfer;
+        
+        // แสดงผลเหมือนเดิม
+        const summaryContent = document.getElementById('dailySummaryContent');
+        summaryContent.innerHTML = `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white rounded-lg shadow p-4">
+                    <h3 class="text-lg font-semibold mb-4">💰 สรุปรายได้</h3>
+                    <div class="space-y-2">
+                        <div class="flex justify-between">
+                            <span>เงินสด:</span>
+                            <span class="font-semibold">${formatCurrency(stats.cash)}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>โอน:</span>
+                            <span class="font-semibold">${formatCurrency(stats.transfer)}</span>
+                        </div>
+                        <div class="flex justify-between border-t pt-2">
+                            <span class="font-semibold">รวมทั้งหมด:</span>
+                            <span class="font-bold text-lg">${formatCurrency(totalRevenue)}</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow p-4">
+                    <h3 class="text-lg font-semibold mb-4">📊 สรุปสถานะ</h3>
+                    <div class="space-y-2">
+                        <div class="flex justify-between">
+                            <span>รอคิว:</span>
+                            <span class="font-semibold">${stats.pending} คัน</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>กำลังล้าง:</span>
+                            <span class="font-semibold">${stats.washing} คัน</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>ล้างเสร็จแล้ว:</span>
+                            <span class="font-semibold">${stats.completed} คัน</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>ล้างฟรี:</span>
+                            <span class="font-semibold">${stats.free} คัน</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-6 bg-white rounded-lg shadow p-4">
+                <h3 class="text-lg font-semibold mb-4">📋 รายการทั้งหมด (รูปแบบ Order ID: ${orderIdPattern})</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-3 py-2 text-left">Order ID</th>
+                                <th class="px-3 py-2 text-left">เวลา</th>
+                                <th class="px-3 py-2 text-left">ทะเบียน</th>
+                                <th class="px-3 py-2 text-left">รายการ</th>
+                                <th class="px-3 py-2 text-left">ราคา</th>
+                                <th class="px-3 py-2 text-left">สถานะ</th>
+                                <th class="px-3 py-2 text-left">ชำระเงิน</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${dayRecords.map(record => `
+                                <tr class="border-b">
+                                    <td class="px-3 py-2 text-xs">${record.order_id || '-'}</td>
+                                    <td class="px-3 py-2">${formatTime(record['วันที่/เวลา'])}</td>
+                                    <td class="px-3 py-2">${record.ทะเบียน || '-'}</td>
+                                    <td class="px-3 py-2">${record.รายการ || '-'}</td>
+                                    <td class="px-3 py-2">${formatCurrency(record.ราคารวม)}</td>
+                                    <td class="px-3 py-2">
+                                        <span class="px-2 py-1 rounded text-xs ${getStatusClass(record.สถานะ)}">
+                                            ${record.สถานะ || '-'}
+                                        </span>
+                                    </td>
+                                    <td class="px-3 py-2">${record.สถานะชำระเงิน || '-'}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="mt-4 text-center">
+                <button onclick="printDailySummary('${selectedDate}')" 
+                        class="earth-button text-white px-6 py-2 rounded-lg hover:shadow-md transition-all">
+                    🖨️ พิมพ์สรุปยอด
+                </button>
+            </div>
+        `;
+    }
+}
+
+
+        function showPrintModal(orderId) {
+            const record = recordsData.find(r => r.order_id === orderId);
+            if (!record) return;
+            
+            const receiptContent = document.getElementById('receiptContent');
+            receiptContent.innerHTML = `
+                <div class="receipt-80mm">
+                    <!-- Header -->
+                    <div class="text-center mb-3 border-b-2 border-dashed pb-2">
+                        <img src="https://lh3.googleusercontent.com/d/1j4TZSlrmaFI1lBvN_dl1W0SFJsA0R715" alt="Off Car Care Logo" class="h-12 w-12 mx-auto mb-2 rounded-full" onerror="this.style.display='none';">
+                        <h2 class="font-bold text-xl mb-1">Off Car Care</h2>
+                        <p class="text-xs text-gray-600 mb-1">17/1 ซอย5/2 หมู่5 ต.คลองสาม</p>
+                        <p class="text-xs text-gray-600 mb-1">อ.คลองหลวง จ.ปทุมธานี 12120</p>
+                        <p class="text-sm font-medium">ใบเสร็จรับเงิน</p>
+                        <p class="text-xs text-gray-600">${formatDateTime(record['วันที่/เวลา'])}</p>
+                    </div>
+                    
+                    <!-- Order Info -->
+                    <div class="mb-3">
+                        <div class="bg-gray-100 p-2 rounded text-center">
+                            <p class="text-xs text-gray-600">หมายเลขคำสั่ง</p>
+                            <p class="font-bold text-sm">${record.order_id}</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Vehicle Info -->
+                    <div class="mb-3 border-b border-dashed pb-2">
+                        <table class="w-full text-sm">
+                            <tr>
+                                <td class="py-1 font-medium">ทะเบียนรถ:</td>
+                                <td class="py-1 text-right font-bold">${record.ทะเบียน}</td>
+                            </tr>
+                            <tr>
+                                <td class="py-1 font-medium">ขนาดรถ:</td>
+                                <td class="py-1 text-right">${record.Size}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    
+                    <!-- Services -->
+                    <div class="mb-3">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="border-b">
+                                    <th class="text-left py-1 font-medium">รายการ</th>
+                                    <th class="text-right py-1 font-medium">ราคา</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="py-1 pr-2">${record.รายการ}</td>
+                                    <td class="py-1 text-right">${formatCurrency(record.ราคา)}</td>
+                                </tr>
+                                ${record.รายการเพิ่มเติม ? `
+                                <tr>
+                                    <td class="py-1 pr-2 text-sm">${record.รายการเพิ่มเติม}</td>
+                                    <td class="py-1 text-right">${formatCurrency(record.ราคาเพิ่มเติม)}</td>
+                                </tr>
+                                ` : ''}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Total -->
+                    <div class="mb-3 border-t-2 border-dashed pt-2">
+                        <div class="bg-gray-800 text-white p-2 rounded">
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-lg">รวมทั้งหมด</span>
+                                <span class="font-bold text-xl">${formatCurrency(record.ราคารวม)}</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Payment Status -->
+                    <div class="mb-3">
+                        <table class="w-full text-sm">
+                            <tr>
+                                <td class="py-1 font-medium">สถานะงาน:</td>
+                                <td class="py-1 text-right">
+                                    <span class="px-2 py-1 rounded text-xs ${getStatusClass(record.สถานะ)}">${record.สถานะ}</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="py-1 font-medium">การชำระเงิน:</td>
+                                <td class="py-1 text-right font-bold">${record.สถานะชำระเงิน}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    
+                    <!-- Footer -->
+                    <div class="text-center border-t border-dashed pt-2">
+                        <p class="text-xs text-gray-600 mb-1">ขอบคุณที่ใช้บริการ</p>
+                        <p class="text-xs text-gray-500">โทร: 095-832-8638</p>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('printModal').classList.remove('hidden');
+            document.getElementById('printModal').classList.add('flex');
+        }
+
+        function printReceipt() {
+            const receiptContent = document.getElementById('receiptContent').innerHTML;
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>ใบเสร็จ</title>
+                    <meta charset="UTF-8">
+                    <style>
+                        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+                        
+                        * { margin: 0; padding: 0; box-sizing: border-box; }
+                        
+                        body { 
+                            font-family: 'Sarabun', sans-serif; 
+                            font-size: 14px; 
+                            line-height: 1.4;
+                            margin: 0; 
+                            padding: 8px;
+                            background: white;
+                        }
+                        
+                        .receipt-80mm {
+                            width: 80mm;
+                            max-width: 80mm;
+                            margin: 0 auto;
+                            background: white;
+                            color: black;
+                        }
+                        
+                        table { 
+                            width: 100%; 
+                            border-collapse: collapse; 
+                            margin: 0;
+                        }
+                        
+                        td, th { 
+                            padding: 2px 4px; 
+                            vertical-align: top;
+                            border: none;
+                        }
+                        
+                        .border-b { border-bottom: 1px solid #ddd; }
+                        .border-t-2 { border-top: 2px solid #ddd; }
+                        .border-b-2 { border-bottom: 2px solid #ddd; }
+                        .border-dashed { border-style: dashed; }
+                        
+                        .text-center { text-align: center; }
+                        .text-left { text-align: left; }
+                        .text-right { text-align: right; }
+                        
+                        .font-bold { font-weight: 700; }
+                        .font-medium { font-weight: 500; }
+                        
+                        .text-xl { font-size: 18px; }
+                        .text-lg { font-size: 16px; }
+                        .text-sm { font-size: 12px; }
+                        .text-xs { font-size: 10px; }
+                        
+                        .mb-1 { margin-bottom: 2px; }
+                        .mb-3 { margin-bottom: 8px; }
+                        .pb-2 { padding-bottom: 4px; }
+                        .pt-2 { padding-top: 4px; }
+                        .py-1 { padding-top: 2px; padding-bottom: 2px; }
+                        .p-2 { padding: 4px; }
+                        .pr-2 { padding-right: 4px; }
+                        
+                        .bg-gray-100 { background-color: #f5f5f5; }
+                        .bg-gray-800 { background-color: #2d3748; }
+                        .text-white { color: white; }
+                        .text-gray-600 { color: #718096; }
+                        .text-gray-500 { color: #a0aec0; }
+                        
+                        .rounded { border-radius: 4px; }
+                        
+                        .status-pending { background: #fef3c7; color: #92400e; }
+                        .status-washing { background: #dbeafe; color: #1e40af; }
+                        .status-completed { background: #d1fae5; color: #065f46; }
+                        .status-cancelled { background: #fee2e2; color: #991b1b; }
+                        
+                        .px-2 { padding-left: 4px; padding-right: 4px; }
+                        
+                        .h-12 { height: 48px; }
+                        .w-12 { width: 48px; }
+                        .mx-auto { margin-left: auto; margin-right: auto; }
+                        .mb-2 { margin-bottom: 4px; }
+                        .rounded-full { border-radius: 50%; }
+                        
+                        @media print {
+                            body { 
+                                margin: 0 !important; 
+                                padding: 2mm !important;
+                                -webkit-print-color-adjust: exact;
+                                print-color-adjust: exact;
+                            }
+                            
+                            .receipt-80mm {
+                                width: 76mm !important;
+                                max-width: 76mm !important;
+                            }
+                            
+                            @page {
+                                size: 80mm auto;
+                                margin: 2mm;
+                            }
+                        }
+                    </style>
+                </head>
+                <body>${receiptContent}</body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+            closePrintModal();
+        }
+
+        function printDailySummary(date) {
+            const summaryContent = document.getElementById('dailySummaryContent').innerHTML;
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>สรุปยอดรายวัน ${date}</title>
+                    <style>
+                        body { font-family: 'Sarabun', sans-serif; margin: 20px; }
+                        table { width: 100%; border-collapse: collapse; }
+                        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+                        th { background-color: #f2f2f2; }
+                        @media print { body { margin: 0; } }
+                    </style>
+                </head>
+                <body>
+                    <h1>Off Car Care - สรุปยอดรายวัน</h1>
+                    <p>วันที่: ${date}</p>
+                    ${summaryContent}
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+        }
+
+        function closePrintModal() {
+            document.getElementById('printModal').classList.add('hidden');
+            document.getElementById('printModal').classList.remove('flex');
+        }
+
+        function showSuccess(message) {
+            document.getElementById('successMessage').textContent = message;
+            document.getElementById('successModal').classList.remove('hidden');
+            document.getElementById('successModal').classList.add('flex');
+        }
+
+        function closeSuccessModal() {
+            document.getElementById('successModal').classList.add('hidden');
+            document.getElementById('successModal').classList.remove('flex');
+        }
+
+        function showErrorMessage(message) {
+            // Create error modal if it doesn't exist
+            let errorModal = document.getElementById('errorModal');
+            if (!errorModal) {
+                errorModal = document.createElement('div');
+                errorModal.id = 'errorModal';
+                errorModal.className = 'fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50';
+                errorModal.innerHTML = `
+                    <div class="bg-white rounded-lg p-6 max-w-sm w-full mx-4">
+                        <div class="text-center">
+                            <div class="text-4xl mb-4">❌</div>
+                            <h3 class="text-lg font-bold mb-2">เกิดข้อผิดพลาด</h3>
+                            <p id="errorMessage" class="text-gray-600 mb-4"></p>
+                            <button onclick="closeErrorModal()" class="bg-red-500 text-white px-6 py-2 rounded-lg hover:bg-red-600 transition-all">
+                                ตกลง
+                            </button>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(errorModal);
+            }
+            
+            document.getElementById('errorMessage').textContent = message;
+            errorModal.classList.remove('hidden');
+            errorModal.classList.add('flex');
+        }
+
+        function closeErrorModal() {
+            const errorModal = document.getElementById('errorModal');
+            if (errorModal) {
+                errorModal.classList.add('hidden');
+                errorModal.classList.remove('flex');
+            }
+        }
+
+        function showConfirmModal(message, onConfirm) {
+            document.getElementById('confirmMessage').innerHTML = message.replace(/\n/g, '<br>');
+            document.getElementById('confirmModal').classList.remove('hidden');
+            document.getElementById('confirmModal').classList.add('flex');
+            
+            // Set up event listeners
+            document.getElementById('confirmCancel').onclick = () => {
+                closeConfirmModal();
+            };
+            
+            document.getElementById('confirmDelete').onclick = () => {
+                closeConfirmModal();
+                onConfirm();
+            };
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            document.getElementById('confirmModal').classList.remove('flex');
+        }
+
+        function refreshData() {
+            loadData();
+        }
+
+        async function testConnection() {
+            updateConnectionStatus('🔧 กำลังทดสอบการเชื่อมต่อ...', 'bg-blue-200 text-blue-800');
+            
+            try {
+                // Test basic connectivity first
+                const testResponse = await fetch(appScriptUrl, {
+                    method: 'GET'
+                });
+                
+                console.log('Test response status:', testResponse.status);
+                console.log('Test response headers:', testResponse.headers);
+                
+                if (!testResponse.ok) {
+                    throw new Error(`HTTP ${testResponse.status}: ${testResponse.statusText}`);
+                }
+                
+                // Try to get response text
+                const responseText = await testResponse.text();
+                console.log('Response text:', responseText);
+                
+                // Try to parse as JSON
+                let responseData;
+                try {
+                    responseData = JSON.parse(responseText);
+                } catch (parseError) {
+                    console.log('Response is not JSON, raw response:', responseText);
+                    updateConnectionStatus('⚠️ App Script ตอบกลับแต่ไม่ใช่ JSON format', 'bg-yellow-200 text-yellow-800');
+                    return;
+                }
+                
+                console.log('Parsed response:', responseData);
+                
+                if (responseData.success) {
+                    updateConnectionStatus('✅ การเชื่อมต่อทำงานปกติ', 'bg-green-200 text-green-800');
+                } else {
+                    updateConnectionStatus('⚠️ เชื่อมต่อได้แต่มีข้อผิดพลาด: ' + (responseData.message || 'Unknown error'), 'bg-yellow-200 text-yellow-800');
+                }
+                
+            } catch (error) {
+                console.error('Connection test failed:', error);
+                updateConnectionStatus('❌ ทดสอบการเชื่อมต่อไม่สำเร็จ: ' + error.message, 'bg-red-200 text-red-800');
+                
+                // Show detailed troubleshooting
+                showErrorMessage(`การทดสอบการเชื่อมต่อล้มเหลว:\n\n${error.message}\n\nขั้นตอนการแก้ไข:\n\n1. ตรวจสอบ URL ของ App Script\n2. ตรวจสอบว่า App Script ถูก Deploy แล้ว\n3. ตรวจสอบสิทธิ์การเข้าถึง (Execute as: Me, Who has access: Anyone)\n4. ตรวจสอบ Spreadsheet ID ใน App Script\n5. ลองรีเฟรชหน้าเว็บ`);
+            }
+        }
+
+        function checkCustomerQueue() {
+    const licensePlate = document.getElementById('customerLicensePlate').value.trim();
+    
+    if (!licensePlate) {
+        showErrorMessage('กรุณาใส่ทะเบียนรถ');
+        return;
+    }
+    
+    console.log('Checking queue for license plate:', licensePlate);
+    
+    // Get today's order_id pattern (OCC250903 for today)
+    // Format: OCCYYMMDD (OCC + ปี2หลัก + เดือน + วัน)
+    const now = new Date();
+    const year = now.getFullYear().toString().slice(-2); // ปี 2 หลัก
+    const month = (now.getMonth() + 1).toString().padStart(2, '0'); // เดือน 2 หลัก
+    const day = now.getDate().toString().padStart(2, '0'); // วัน 2 หลัก
+    const todayOrderId = `OCC${year}${month}${day}`;
+    
+    console.log('Today order_id pattern:', todayOrderId);
+    
+    // Find customer records for today using order_id pattern
+    const customerRecords = recordsData.filter(record => {
+        if (!record.order_id || !record.ทะเบียน) return false;
+        
+        // Check if order_id matches today's pattern
+        const orderIdMatches = record.order_id.includes(todayOrderId);
+        
+        // Check if license plate matches
+        const recordLicense = String(record.ทะเบียน).toLowerCase().trim().replace(/\s+/g, '');
+        const searchLicense = licensePlate.toLowerCase().trim().replace(/\s+/g, '');
+        const licenseMatches = recordLicense === searchLicense;
+        
+        return orderIdMatches && licenseMatches;
+    });
+    
+    console.log('Found customer records:', customerRecords);
+    
+    if (customerRecords.length === 0) {
+        displayNoCustomerFound(licensePlate);
+        return;
+    }
+    
+    // Get the most recent record for this license plate
+    const latestRecord = customerRecords.sort((a, b) => 
+        new Date(b['วันที่/เวลา']) - new Date(a['วันที่/เวลา'])
+    )[0];
+    
+    console.log('Latest record:', latestRecord);
+    
+    // Calculate queue position if status is waiting
+    let queuePosition = 0;
+    if (latestRecord.สถานะ === 'รอคิว') {
+        // Count how many cars are ahead in queue (earlier time, same status)
+        // Filter by today's order_id pattern and status
+        const waitingRecords = recordsData.filter(record => {
+            if (!record.order_id || !record['วันที่/เวลา']) return false;
+            
+            // Check if record is from today
+            const orderIdMatches = record.order_id.includes(todayOrderId);
+            
+            // Check if status is waiting
+            const isWaiting = record.สถานะ === 'รอคิว';
+            
+            // Check if record time is earlier than customer's time
+            const recordTime = new Date(record['วันที่/เวลา']);
+            const customerTime = new Date(latestRecord['วันที่/เวลา']);
+            const isEarlier = recordTime < customerTime;
+            
+            return orderIdMatches && isWaiting && isEarlier;
+        });
+        
+        queuePosition = waitingRecords.length + 1;
+        
+        console.log('Queue calculation:', {
+            waitingRecords: waitingRecords.length,
+            queuePosition: queuePosition
+        });
+    }
+    
+    displayCustomerQueueInfo(latestRecord, queuePosition, customerRecords);
+}
+
+
+        function displayCustomerQueueInfo(record, queuePosition, allRecords) {
+            const resultDiv = document.getElementById('customerQueueResult');
+            const noResultDiv = document.getElementById('noCustomerResult');
+            
+            // Hide no result message
+            noResultDiv.classList.add('hidden');
+            
+            // Show result div
+            resultDiv.classList.remove('hidden');
+            
+            // Get status info
+            const statusInfo = getStatusInfo(record.สถานะ);
+            const paymentInfo = getPaymentInfo(record.สถานะชำระเงิน);
+            
+            // Calculate estimated wait time (rough estimate: 15 minutes per car ahead)
+            let estimatedWaitTime = '';
+            if (record.สถานะ === 'รอคิว' && queuePosition > 1) {
+                const waitMinutes = (queuePosition - 1) * 15;
+                if (waitMinutes < 60) {
+                    estimatedWaitTime = `ประมาณ ${waitMinutes} นาที`;
+                } else {
+                    const hours = Math.floor(waitMinutes / 60);
+                    const minutes = waitMinutes % 60;
+                    estimatedWaitTime = `ประมาณ ${hours} ชั่วโมง ${minutes} นาที`;
+                }
+            }
+            
+            resultDiv.innerHTML = `
+                <div class="bg-white rounded-lg border-2 border-amber-200 p-6">
+                    <!-- Header -->
+                    <div class="text-center mb-6">
+                        <div class="text-4xl mb-2">${statusInfo.icon}</div>
+                        <h3 class="text-2xl font-bold text-gray-800">${record.ทะเบียน}</h3>
+                        <p class="text-gray-600">ข้อมูล ณ วันที่ ${formatDateTime(record['วันที่/เวลา'])}</p>
+                    </div>
+                    
+                    <!-- Status Card -->
+                    <div class="bg-gradient-to-r ${statusInfo.bgGradient} rounded-lg p-4 mb-4">
+                        <div class="text-center">
+                            <h4 class="text-xl font-bold ${statusInfo.textColor} mb-2">สถานะปัจจุบัน</h4>
+                            <p class="text-lg font-semibold ${statusInfo.textColor}">${record.สถานะ}</p>
+                            ${record.สถานะ === 'รอคิว' ? `
+                                <div class="mt-3 bg-white/20 rounded-lg p-3">
+                                    <p class="text-sm ${statusInfo.textColor} mb-1">ลำดับคิวที่</p>
+                                    <p class="text-3xl font-bold ${statusInfo.textColor}">${queuePosition}</p>
+                                    ${estimatedWaitTime ? `<p class="text-sm ${statusInfo.textColor} mt-1">รอประมาณ: ${estimatedWaitTime}</p>` : ''}
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                    
+                    <!-- Service Details -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div class="bg-gray-50 rounded-lg p-4">
+                            <h5 class="font-semibold text-gray-800 mb-2">🚗 รายละเอียดบริการ</h5>
+                            <div class="space-y-1 text-sm">
+                                <div class="flex justify-between">
+                                    <span>ขนาดรถ:</span>
+                                    <span class="font-medium">${record.Size || '-'}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>รายการหลัก:</span>
+                                    <span class="font-medium">${record.รายการ || '-'}</span>
+                                </div>
+                                ${record.รายการเพิ่มเติม ? `
+                                <div class="flex justify-between">
+                                    <span>รายการเพิ่มเติม:</span>
+                                    <span class="font-medium">${record.รายการเพิ่มเติม}</span>
+                                </div>
+                                ` : ''}
+                                ${record.หมายเหตุ ? `
+                                <div class="flex justify-between">
+                                    <span>หมายเหตุ:</span>
+                                    <span class="font-medium">${record.หมายเหตุ}</span>
+                                </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                        
+                        <div class="bg-gray-50 rounded-lg p-4">
+                            <h5 class="font-semibold text-gray-800 mb-2">💰 ค่าใช้จ่าย</h5>
+                            <div class="space-y-1 text-sm">
+                                <div class="flex justify-between">
+                                    <span>ราคาหลัก:</span>
+                                    <span class="font-medium">${formatCurrency(record.ราคา)}</span>
+                                </div>
+                                ${record.ราคาเพิ่มเติม && parseFloat(record.ราคาเพิ่มเติม) !== 0 ? `
+                                <div class="flex justify-between">
+                                    <span>ราคาเพิ่มเติม:</span>
+                                    <span class="font-medium">${formatCurrency(record.ราคาเพิ่มเติม)}</span>
+                                </div>
+                                ` : ''}
+                                <div class="flex justify-between border-t pt-1 mt-2">
+                                    <span class="font-semibold">รวมทั้งหมด:</span>
+                                    <span class="font-bold text-lg text-amber-600">${formatCurrency(record.ราคารวม)}</span>
+                                </div>
+                                <div class="flex justify-between mt-2">
+                                    <span>สถานะชำระเงิน:</span>
+                                    <span class="px-2 py-1 rounded text-xs ${paymentInfo.bgClass} ${paymentInfo.textClass}">
+                                        ${record.สถานะชำระเงิน}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Additional Info -->
+                    ${record.สถานะ === 'รอคิว' ? `
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                        <h5 class="font-semibold text-blue-800 mb-2">📋 ข้อมูลเพิ่มเติม</h5>
+                        <div class="text-sm text-blue-700">
+                            <p>• กรุณารอที่ร้านตามลำดับคิว</p>
+                            <p>• เวลาล้างโดยประมาณ: 15-30 นาทีต่อคัน</p>
+                            <p>• สามารถเช็คสถานะได้ตลอดเวลา</p>
+                        </div>
+                    </div>
+                    ` : ''}
+                    
+                    ${record.สถานะ === 'กำลังล้าง' ? `
+                    <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
+                        <h5 class="font-semibold text-yellow-800 mb-2">🚿 กำลังล้างรถ</h5>
+                        <div class="text-sm text-yellow-700">
+                            <p>• รถของคุณกำลังอยู่ในขั้นตอนการล้าง</p>
+                            <p>• โปรดรอสักครู่ จะเสร็จเร็วๆ นี้</p>
+                        </div>
+                    </div>
+                    ` : ''}
+                    
+                    ${record.สถานะ === 'ล้างเสร็จแล้ว' ? `
+                    <div class="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
+                        <h5 class="font-semibold text-green-800 mb-2">✅ ล้างเสร็จแล้ว</h5>
+                        <div class="text-sm text-green-700">
+                            <p>• รถของคุณล้างเสร็จเรียบร้อยแล้ว</p>
+                            <p>• สามารถมารับรถได้เลย</p>
+                            ${record.สถานะชำระเงิน === 'รอชำระ' ? '<p>• <strong>อย่าลืมชำระเงินก่อนรับรถ</strong></p>' : ''}
+                        </div>
+                    </div>
+                    ` : ''}
+                    
+                    <!-- All Records Today -->
+                    ${allRecords.length > 1 ? `
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <h5 class="font-semibold text-gray-800 mb-3">📝 รายการทั้งหมดวันนี้ (${allRecords.length} รายการ)</h5>
+                        <div class="space-y-2">
+                            ${allRecords.sort((a, b) => new Date(b['วันที่/เวลา']) - new Date(a['วันที่/เวลา'])).map(r => `
+                                <div class="flex justify-between items-center text-sm p-2 bg-white rounded border ${r.order_id === record.order_id ? 'border-amber-300 bg-amber-50' : ''}">
+                                    <div>
+                                        <span class="font-medium">${formatTime(r['วันที่/เวลา'])}</span>
+                                        <span class="text-gray-600 ml-2">${r.รายการ}</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-semibold">${formatCurrency(r.ราคารวม)}</span>
+                                        <span class="px-2 py-1 rounded text-xs ${getStatusClass(r.สถานะ)}">${r.สถานะ}</span>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    ` : ''}
+                    
+                    <!-- Refresh Button -->
+                    <div class="text-center mt-6">
+                        <button onclick="checkCustomerQueue()" 
+                                class="earth-button text-white px-6 py-2 rounded-lg hover:shadow-md transition-all">
+                            🔄 รีเฟรชข้อมูล
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function displayNoCustomerFound(licensePlate) {
+            const resultDiv = document.getElementById('customerQueueResult');
+            const noResultDiv = document.getElementById('noCustomerResult');
+            
+            // Hide result div
+            resultDiv.classList.add('hidden');
+            
+            // Show no result message
+            noResultDiv.classList.remove('hidden');
+            noResultDiv.innerHTML = `
+                <div class="text-center py-8">
+                    <div class="text-6xl mb-4">🔍</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">ไม่พบข้อมูล</h3>
+                    <p class="text-gray-600 mb-4">ไม่พบรายการสำหรับทะเบียน <strong>${licensePlate}</strong> ในวันนี้</p>
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 max-w-md mx-auto">
+                        <h4 class="font-semibold text-blue-800 mb-2">เป็นไปได้ว่า:</h4>
+                        <div class="text-sm text-blue-700 text-left">
+                            <p>• ยังไม่ได้ลงทะเบียนล้างรถวันนี้</p>
+                            <p>• ทะเบียนรถไม่ตรงกัน (ตรวจสอบการสะกด)</p>
+                            <p>• รายการอาจอยู่ในวันอื่น</p>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <button onclick="document.getElementById('customerLicensePlate').focus()" 
+                                class="earth-button text-white px-4 py-2 rounded-lg hover:shadow-md transition-all">
+                            ลองค้นหาอีกครั้ง
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function getStatusInfo(status) {
+            switch (status) {
+                case 'รอคิว':
+                    return {
+                        icon: '⏳',
+                        bgGradient: 'from-yellow-400 to-orange-400',
+                        textColor: 'text-yellow-900'
+                    };
+                case 'กำลังล้าง':
+                    return {
+                        icon: '🚿',
+                        bgGradient: 'from-blue-400 to-blue-600',
+                        textColor: 'text-white'
+                    };
+                case 'ล้างเสร็จแล้ว':
+                    return {
+                        icon: '✅',
+                        bgGradient: 'from-green-400 to-green-600',
+                        textColor: 'text-white'
+                    };
+                case 'ยกเลิก':
+                    return {
+                        icon: '❌',
+                        bgGradient: 'from-red-400 to-red-600',
+                        textColor: 'text-white'
+                    };
+                default:
+                    return {
+                        icon: '❓',
+                        bgGradient: 'from-gray-400 to-gray-600',
+                        textColor: 'text-white'
+                    };
+            }
+        }
+
+        function getPaymentInfo(paymentStatus) {
+            switch (paymentStatus) {
+                case 'เงินสด':
+                case 'โอน':
+                    return {
+                        bgClass: 'bg-green-100',
+                        textClass: 'text-green-800'
+                    };
+                case 'รอชำระ':
+                    return {
+                        bgClass: 'bg-red-100',
+                        textClass: 'text-red-800'
+                    };
+                case 'ล้างฟรี':
+                    return {
+                        bgClass: 'bg-blue-100',
+                        textClass: 'text-blue-800'
+                    };
+                default:
+                    return {
+                        bgClass: 'bg-gray-100',
+                        textClass: 'text-gray-800'
+                    };
+            }
+        }
+
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('[id$="-tab"]').forEach(tab => {
+                tab.classList.add('hidden');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName + '-tab').classList.remove('hidden');
+            
+            // Update tab buttons
+            document.querySelectorAll('[id^="tab-"]').forEach(btn => {
+                btn.className = 'bg-white/80 text-gray-700 px-4 py-2 rounded-lg hover:bg-white transition-all';
+            });
+            
+            document.getElementById('tab-' + tabName).className = 'earth-button text-white px-4 py-2 rounded-lg hover:shadow-md transition-all';
+            
+            // Load data for specific tabs
+            if (tabName === 'dashboard') {
+                updateDashboard();
+            } else if (tabName === 'summary') {
+                loadDailySummary();
+            } else if (tabName === 'search') {
+                // Auto-search today's records when opening search tab
+                setTimeout(() => {
+                    searchRecords();
+                }, 100);
+            } else if (tabName === 'customer') {
+                // Clear previous search when opening customer tab
+                document.getElementById('customerLicensePlate').value = '';
+                document.getElementById('customerQueueResult').classList.add('hidden');
+                document.getElementById('noCustomerResult').classList.remove('hidden');
+                document.getElementById('noCustomerResult').innerHTML = 'ใส่ทะเบียนรถเพื่อเช็คสถานะคิว';
+                
+                // Focus on input field
+                setTimeout(() => {
+                    document.getElementById('customerLicensePlate').focus();
+                }, 100);
+            }
+        }
+
+        // Utility functions
+        function formatDateTime(dateString) {
+            if (!dateString) return '-';
+            const date = new Date(dateString);
+            // Subtract 7 hours for display (except for input forms)
+            date.setHours(date.getHours() - 7);
+            const day = date.getDate().toString().padStart(2, '0');
+            const month = (date.getMonth() + 1).toString().padStart(2, '0');
+            const year = date.getFullYear();
+            const hours = date.getHours().toString().padStart(2, '0');
+            const minutes = date.getMinutes().toString().padStart(2, '0');
+            return `${day}/${month}/${year} ${hours}:${minutes}`;
+        }
+
+        function formatTime(dateString) {
+            if (!dateString) return '-';
+            const date = new Date(dateString);
+            // Subtract 7 hours for display (except for input forms)
+            date.setHours(date.getHours() - 7);
+            const hours = date.getHours().toString().padStart(2, '0');
+            const minutes = date.getMinutes().toString().padStart(2, '0');
+            return `${hours}:${minutes}`;
+        }
+
+        function formatCurrency(amount) {
+            const num = parseFloat(amount) || 0;
+            return num.toLocaleString('th-TH') + ' ฿';
+        }
+
+        function getStatusClass(status) {
+            switch (status) {
+                case 'รอคิว': return 'status-pending';
+                case 'กำลังล้าง': return 'status-washing';
+                case 'ล้างเสร็จแล้ว': return 'status-completed';
+                case 'ยกเลิก': return 'status-cancelled';
+                default: return 'bg-gray-100 text-gray-800';
+            }
+        }
+
+        function getPaymentStatusClass(paymentStatus) {
+            switch (paymentStatus) {
+                case 'เงินสด': return 'payment-cash';
+                case 'โอน': return 'payment-transfer';
+                case 'รอชำระ': return 'payment-pending';
+                case 'ล้างฟรี': return 'payment-free';
+                default: return 'bg-gray-100 text-gray-800';
+            }
+        }
+
+        function clearSearch() {
+            document.getElementById('searchLicense').value = '';
+            document.getElementById('searchSize').value = '';
+            document.getElementById('searchStatus').value = '';
+            document.getElementById('searchPayment').value = '';
+            
+            // Clear search results
+            const tbody = document.getElementById('searchTableBody');
+            tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-500">กดค้นหาเพื่อแสดงผลลัพธ์วันนี้</td></tr>';
+        }
+
+        async function editRecord(orderId) {
+            const record = recordsData.find(r => r.order_id === orderId);
+            if (!record) {
+                showErrorMessage('ไม่พบข้อมูลรายการที่ต้องการแก้ไข');
+                return;
+            }
+            
+            // Switch to input tab and populate form with record data
+            showTab('input');
+            
+            // Populate form fields
+            document.getElementById('datetime').value = formatDateTimeForInput(record['วันที่/เวลา']);
+            document.getElementById('licensePlate').value = record.ทะเบียน || '';
+            document.getElementById('size').value = record.Size || '';
+            
+            // Trigger size change to populate services
+            handleSizeChange();
+            
+            setTimeout(() => {
+                document.getElementById('service').value = record.รายการ || '';
+                document.getElementById('price').value = record.ราคา || '';
+                document.getElementById('additionalService').value = record.รายการเพิ่มเติม || '';
+                document.getElementById('additionalPrice').value = record.ราคาเพิ่มเติม || '';
+                document.getElementById('notes').value = record.หมายเหตุ || '';
+                calculateTotal();
+            }, 100);
+            
+            // Store the record being edited
+            currentEditingRecord = orderId;
+            
+            // Change form button text
+            const submitButton = document.querySelector('#recordForm button[type="submit"]');
+            submitButton.innerHTML = '✏️ อัปเดตรายการ';
+            submitButton.className = 'w-full bg-yellow-500 text-white py-3 rounded-lg hover:bg-yellow-600 transition-all font-medium';
+        }
+
+        async function deleteRecord(orderId) {
+            console.log('Delete function called with orderId:', orderId);
+            
+            // Show detailed confirmation with record info
+            const record = recordsData.find(r => r.order_id === orderId);
+            let confirmMessage = 'คุณแน่ใจหรือไม่ที่จะลบรายการนี้?\n\n';
+            confirmMessage += '<strong>Order ID:</strong> ' + orderId + '\n';
+            
+            if (record) {
+                confirmMessage += '<strong>ทะเบียน:</strong> ' + (record.ทะเบียน || '-') + '\n';
+                confirmMessage += '<strong>รายการ:</strong> ' + (record.รายการ || '-') + '\n';
+                confirmMessage += '<strong>ราคา:</strong> ' + formatCurrency(record.ราคารวม) + '\n';
+            }
+            
+            confirmMessage += '\n⚠️ <strong>การลบจะไม่สามารถกู้คืนได้</strong>';
+            
+            // Use custom modal instead of confirm()
+            showConfirmModal(confirmMessage, async () => {
+                console.log('User confirmed deletion, proceeding...');
+                await performDelete(orderId);
+            });
+        }
+
+        async function performDelete(orderId) {
+            try {
+                console.log('Starting delete process...');
+                showLoading();
+                
+                const formData = new FormData();
+                formData.append('action', 'deleteRecord');
+                formData.append('orderId', orderId);
+                
+                console.log('Sending delete request to:', appScriptUrl);
+                console.log('FormData contents:', {
+                    action: 'deleteRecord',
+                    orderId: orderId
+                });
+                
+                const response = await fetch(appScriptUrl, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                console.log('Response received:', {
+                    status: response.status,
+                    statusText: response.statusText,
+                    ok: response.ok
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const responseText = await response.text();
+                console.log('Raw response text:', responseText);
+                
+                let result;
+                try {
+                    result = JSON.parse(responseText);
+                } catch (parseError) {
+                    console.error('Failed to parse JSON response:', parseError);
+                    throw new Error('เซิร์ฟเวอร์ตอบกลับในรูปแบบที่ไม่ถูกต้อง: ' + responseText.substring(0, 100));
+                }
+                
+                console.log('Parsed response:', result);
+                hideLoading();
+                
+                if (result.success) {
+                    console.log('Delete successful');
+                    showSuccess('ลบรายการสำเร็จแล้ว!\n\nOrder ID: ' + orderId);
+                    
+                    // Remove from local data immediately
+                    const recordIndex = recordsData.findIndex(r => r.order_id === orderId);
+                    if (recordIndex !== -1) {
+                        recordsData.splice(recordIndex, 1);
+                        console.log('Removed record from local array, remaining:', recordsData.length);
+                    }
+                    
+                    // Update UI immediately
+                    updateDashboard();
+                    
+                    // Refresh search results if on search tab
+                    const searchTab = document.getElementById('search-tab');
+                    if (!searchTab.classList.contains('hidden')) {
+                        console.log('Refreshing search results...');
+                        searchRecords();
+                    }
+                    
+                    // Reload full data from server
+                    setTimeout(() => {
+                        console.log('Reloading data from server...');
+                        loadData();
+                    }, 1000);
+                    
+                } else {
+                    const errorMsg = result.message || result.error || 'ไม่ทราบสาเหตุ';
+                    console.error('Delete operation failed:', result);
+                    
+                    if (errorMsg.includes('not found') || errorMsg.includes('ไม่พบ')) {
+                        showErrorMessage('ไม่พบรายการที่ต้องการลบ\n\nOrder ID: ' + orderId + '\n\nอาจถูกลบไปแล้ว หรือไม่มีอยู่ในระบบ');
+                    } else {
+                        showErrorMessage('ไม่สามารถลบรายการได้\n\nสาเหตุ: ' + errorMsg + '\n\nกรุณาตรวจสอบ:\n1. App Script รองรับการลบหรือไม่\n2. สิทธิ์การเข้าถึง Google Sheets\n3. Order ID ถูกต้องหรือไม่');
+                    }
+                }
+            } catch (error) {
+                hideLoading();
+                console.error('Delete error:', error);
+                
+                let errorMessage = 'เกิดข้อผิดพลาดในการลบรายการ\n\n';
+                
+                if (error.message.includes('Failed to fetch')) {
+                    errorMessage += 'ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้\n\nกรุณาตรวจสอบ:\n1. การเชื่อมต่ออินเทอร์เน็ต\n2. URL ของ App Script\n3. App Script ทำงานปกติหรือไม่';
+                } else if (error.message.includes('HTTP 4')) {
+                    errorMessage += 'ปัญหาการเข้าถึง App Script\n\nกรุณาตรวจสอบ:\n1. URL ของ App Script ถูกต้องหรือไม่\n2. App Script ถูก Deploy แล้วหรือไม่\n3. สิทธิ์การเข้าถึง (Anyone can execute)';
+                } else {
+                    errorMessage += 'รายละเอียด: ' + error.message;
+                }
+                
+                showErrorMessage(errorMessage);
+            }
+        }
+
+        function formatDateTimeForInput(dateString) {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            // Use device local time for input formatting
+            return getLocalISOString(date);
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9794beb6c1864b89',t:'MTc1Njg5NzI0My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
